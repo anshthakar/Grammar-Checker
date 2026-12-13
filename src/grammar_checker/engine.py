@@ -11,7 +11,7 @@ from spacy.language import Language
 from .models import Finding
 from .rules import RULES, detectors
 
-DEFAULT_MODEL = "en_core_web_lg"
+DEFAULT_MODEL = "en_core_web_sm"
 
 _MARKER = re.compile(r"[ \t]*(?:(?:#{1,6}|[-*+•]|\d+[.)])[ \t]+|>[ \t]*)+")
 _TERMINAL = re.compile(r"[.!?…:;,][\"'”’)\]]*$")

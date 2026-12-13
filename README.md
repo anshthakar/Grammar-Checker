@@ -11,7 +11,8 @@ Needs [uv](https://docs.astral.sh/uv/), which installs the right Python for you.
 uv sync
 ```
 
-The first run downloads about 400 MB of spaCy models.
+This also downloads the spaCy models: the 12 MB default, and a 382 MB one used only by the tests.
+To skip the test tools, run `uv sync --no-dev`.
 
 ## Use
 
@@ -35,7 +36,7 @@ uv run grammar-check --text "The list of items are on the desk."
 |---|---|
 | `--json` | print findings as JSON, including offsets, evidence and edits |
 | `--disable PAS002` | turn a rule off (repeatable) |
-| `--model en_core_web_sm` | use the smaller model |
+| `--model en_core_web_lg` | use the larger spaCy model |
 | `--rules` | list every rule and its pattern |
 
 The exit status is 0 when there are no errors, 1 when there are, and 2 if the check couldn't run.

@@ -68,8 +68,8 @@ rules, using the same tagger:
 
 | | Flags on 3,834 edited sentences (lower is better) | Flipped verbs caught, of 1,000 |
 |---|---|---|
-| Nearest noun (tags only) | 329 | **793** |
-| Dependency rules | **42** | 747 |
+| Nearest noun (tags only) | 330 | **790** |
+| Dependency rules | **44** | 741 |
 
 The baseline catches slightly more errors, because the subject usually is the nearest noun and it never
 holds back. But it raises about eight times as many flags on text that is nearly all correct. The parse
@@ -91,15 +91,17 @@ The second uses noun lists derived from WordNet. The evidence always shows both.
 
 `tools/evaluate.py` measures the rules on the Brown corpus, which is edited American prose from 1961.
 
-| Seed 777 | `en_core_web_lg` (default) | `en_core_web_sm` |
+| Seed 777 | `en_core_web_sm` (default) | `en_core_web_lg` |
 |---|---|---|
-| Download size | 382 MB | 12 MB |
-| Agreement flags, 74,871 words | 42 | 44 |
-| Flipped verbs caught, of 1,000 | 747 | 741 |
-| Fragment flags | 16 | 13 |
-| Time per sentence (CPU, one call each) | 7.5 ms | 7.4 ms |
+| Download size | 12 MB | 382 MB |
+| Agreement flags, 74,871 words | 44 | 42 |
+| Flipped verbs caught, of 1,000 | 741 | 747 |
+| Fragment flags | 13 | 16 |
+| Time per sentence (CPU, one call each) | 7.4 ms | 7.5 ms |
 
-- **False alarms.** On our reading, about 11 of the 42 agreement flags are real: source errors ("Britain's
+The small model is the default because the large one is 30 times the download for almost the same result.
+
+- **False alarms.** On our reading of the large model's output, about 11 of its 42 agreement flags are real: source errors ("Britain's
   plans … **was** announced") or dialect in dialogue ("he **don't**"). That leaves roughly one false
   alarm per 2,400 words. Most come from misparsed sentences.
 - **Recall.** About three quarters of flipped verbs are caught. Some misses are deliberate silence, and

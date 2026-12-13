@@ -4,14 +4,17 @@ version = "0.1.0"
 description = "Rule-based, explainable grammar checker built on spaCy dependency parses"
 readme = "README.md"
 requires-python = ">=3.12,<3.13"
-dependencies = ["spacy>=3.8,<3.9", "en-core-web-lg"]
+dependencies = ["spacy>=3.8,<3.9", "en-core-web-sm"]
+
+[project.optional-dependencies]
+quality = ["torch>=2.6", "transformers>=4.50,<6", "wordfreq>=3.1"]
 
 [project.scripts]
 grammar-check = "grammar_checker.cli:main"
 
 [dependency-groups]
-dev = ["pytest>=8", "en-core-web-sm"]
-data = ["nltk>=3.9"]
+dev = ["pytest>=8", "en-core-web-lg"]
+data = ["nltk>=3.9", "pyarrow"]
 
 [tool.uv.sources]
 en-core-web-lg = { url = "https://github.com/explosion/spacy-models/releases/download/en_core_web_lg-3.8.0/en_core_web_lg-3.8.0-py3-none-any.whl" }

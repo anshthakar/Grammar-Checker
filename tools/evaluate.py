@@ -80,7 +80,7 @@ def main() -> None:
     sys.stdout.reconfigure(encoding="utf-8")
     p = argparse.ArgumentParser()
     p.add_argument("nltk_dir")
-    p.add_argument("--model", default="en_core_web_lg")
+    p.add_argument("--model", default="en_core_web_sm")
     p.add_argument("--seed", type=int, default=777)
     p.add_argument("--per-genre", type=int, default=400)
     p.add_argument("--show", action="append", default=[], help="print findings whose rule id starts with this")
