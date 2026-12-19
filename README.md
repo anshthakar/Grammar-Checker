@@ -11,7 +11,13 @@ Needs [uv](https://docs.astral.sh/uv/), which installs the right Python for you.
 uv sync
 ```
 
-This also downloads the spaCy models: the 12 MB default, and a 382 MB one used only by the tests.
+For the optional phrasing suggestions (`--quality`), add the extra packages:
+
+```
+uv sync --extra quality
+```
+
+`uv sync` also downloads the spaCy models: the 12 MB default, and a 382 MB one used only by the tests.
 To skip the test tools, run `uv sync --no-dev`.
 
 ## Use
@@ -35,6 +41,7 @@ uv run grammar-check --text "The list of items are on the desk."
 | Option | Effect |
 |---|---|
 | `--json` | print findings as JSON, including offsets, evidence and edits |
+| `--quality` | also flag awkward, wordy or dense phrasing, using a local language model ([how it works](docs/quality.md)) |
 | `--disable PAS002` | turn a rule off (repeatable) |
 | `--model en_core_web_lg` | use the larger spaCy model |
 | `--rules` | list every rule and its pattern |
@@ -53,12 +60,14 @@ for finding in Checker().check("She don't like it."):
 ## Develop
 
 ```
-uv run pytest
+uv run --all-extras pytest
 ```
 
 The tests run every example sentence through both spaCy models. The sentences are in `tests/cases.py`.
 
-- [docs/design.md](docs/design.md) explains the rules, the measurements and the known limits.
-- `tools/evaluate.py` reproduces the measurements.
+- [docs/design.md](docs/design.md) explains the grammar rules, their measurements and their limits.
+- [docs/quality.md](docs/quality.md) does the same for the phrasing signals, including why the
+  smallest model was chosen.
+- `tools/evaluate.py`, `tools/calibrate.py` and `tools/evaluate_quality.py` reproduce the measurements.
 - `tools/build_animacy.py` rebuilds the noun lists, which come from WordNet
   ([licence](src/grammar_checker/data/WORDNET_LICENSE)).

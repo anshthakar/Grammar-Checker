@@ -72,12 +72,12 @@ class Checker:
             for sent in doc.sents:
                 for detect in detectors():
                     findings.extend(
-                        _shift(f, offset) for f in detect(sent) if f.rule_id not in self.disabled
+                        shift(f, offset) for f in detect(sent) if f.rule_id not in self.disabled
                     )
         return sorted(findings, key=lambda f: (f.start, f.end, f.rule_id))
 
 
-def _shift(f: Finding, by: int) -> Finding:
+def shift(f: Finding, by: int) -> Finding:
     """Move a finding's offsets from its block to the whole text."""
     def move(i: int | None) -> int | None:
         return None if i is None else i + by

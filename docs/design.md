@@ -1,7 +1,8 @@
 # Rule engine design (Milestone 1)
 
 The checker finds grammar problems by matching patterns in a dependency parse. No language model
-makes or words any decision. This document covers how the rules are built, why they need a parse,
+makes or words any decision. The optional phrasing signals, which do use a local model, are separate
+code and are described in [quality.md](quality.md). This document covers how the rules are built, why they need a parse,
 how well they work, and where they fail.
 
 ## How a check runs
@@ -72,7 +73,7 @@ rules, using the same tagger:
 | Dependency rules | **44** | 741 |
 
 The baseline catches slightly more errors, because the subject usually is the nearest noun and it never
-holds back. But it raises about eight times as many flags on text that is nearly all correct. The parse
+holds back. But it raises about seven and a half times as many flags on text that is nearly all correct. The parse
 is what makes the output trustworthy, not what makes it catch more.
 
 The other rules have no tag-only version at all, because the relation is the error:

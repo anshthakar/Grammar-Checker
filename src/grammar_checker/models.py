@@ -22,6 +22,7 @@ class Evidence:
     kind "arc":     a dependency relation, `text` -relation-> `head`
     kind "feature": something read off a single token (its tag, its position)
     kind "lexicon": a word-list lookup; `relation` names the list
+    kind "score":   a number from the local language model; `relation` holds it
     """
 
     kind: str
