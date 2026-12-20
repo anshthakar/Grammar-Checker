@@ -44,11 +44,22 @@ def main(argv: list[str] | None = None) -> int:
                    help="also score phrasing with a local language model (slower; needs the quality extra)")
     p.add_argument("--model", default=DEFAULT_MODEL, help=f"spaCy model (default {DEFAULT_MODEL})")
     p.add_argument("--rules", action="store_true", help="list the grammar rules and exit")
+    p.add_argument("--serve", action="store_true", help="open the editor in your browser")
+    p.add_argument("--port", type=int, default=8765, help="port for --serve (default 8765)")
+    p.add_argument("--no-browser", action="store_true", help="with --serve, don't open a browser")
     args = p.parse_args(argv)
 
     if args.rules:
         for r in RULES.values():
             print(f"{r.id}  {r.severity:<10}  {r.title}\n        {r.pattern}")
+        return 0
+    if args.serve:
+        from .web import serve
+        try:
+            serve(args.model, args.port, open_browser=not args.no_browser)
+        except OSError as e:
+            print(f"Can't start the editor on port {args.port}: {e}. Try another port with --port.", file=sys.stderr)
+            return 2
         return 0
     if unknown := [r for r in args.disable if r not in RULES and r not in QUALITY_IDS]:
         p.error(f"unknown rule: {', '.join(unknown)} (see --rules)")

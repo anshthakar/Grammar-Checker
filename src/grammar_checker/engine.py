@@ -2,13 +2,16 @@
 from __future__ import annotations
 
 import re
-from collections.abc import Iterable, Iterator
+from collections import OrderedDict
+from collections.abc import Callable, Iterable, Iterator
 from dataclasses import replace
 
 import spacy
 from spacy.language import Language
+from spacy.tokens import Doc
 
-from .models import Finding
+from .markup import Projection, project, source_edits
+from .models import Evidence, Finding
 from .rules import RULES, detectors
 
 DEFAULT_MODEL = "en_core_web_sm"
@@ -64,21 +67,68 @@ class Checker:
         if unknown := self.disabled - RULES.keys():
             raise ValueError(f"Unknown rule id(s): {', '.join(sorted(unknown))}")
         self.nlp = spacy.load(model) if isinstance(model, str) else model
+        self._cache = BlockCache()
 
     def check(self, text: str) -> list[Finding]:
-        findings: list[Finding] = []
-        blocks = ((block, offset) for offset, block in split_blocks(text))
-        for doc, offset in self.nlp.pipe(blocks, as_tuples=True):
-            for sent in doc.sents:
-                for detect in detectors():
-                    findings.extend(
-                        shift(f, offset) for f in detect(sent) if f.rule_id not in self.disabled
-                    )
-        return sorted(findings, key=lambda f: (f.start, f.end, f.rule_id))
+        return check_blocks(text, self.nlp, self._analyse, self._cache)
+
+    def _analyse(self, doc: Doc) -> Iterator[Finding]:
+        for sent in doc.sents:
+            for detect in detectors():
+                yield from (f for f in detect(sent) if f.rule_id not in self.disabled)
+
+
+class BlockCache:
+    """Findings per block of source text, so an edit only re-checks its own paragraph."""
+
+    def __init__(self, size: int = 4096):
+        self._items: OrderedDict[str, tuple[Finding, ...]] = OrderedDict()
+        self._size = size
+
+    def get(self, block: str) -> tuple[Finding, ...] | None:
+        if block in self._items:
+            self._items.move_to_end(block)
+        return self._items.get(block)
+
+    def put(self, block: str, findings: tuple[Finding, ...]) -> None:
+        self._items[block] = findings
+        if len(self._items) > self._size:
+            self._items.popitem(last=False)
+
+
+def check_blocks(
+    text: str, nlp: Language, analyse: Callable[[Doc], Iterable[Finding]], cache: BlockCache
+) -> list[Finding]:
+    """Run `analyse` on the prose of each block; return findings in source offsets."""
+    blocks = list(split_blocks(text))
+    missing = {block: project(block) for _, block in blocks if cache.get(block) is None}
+    docs = nlp.pipe(p.prose for p in missing.values())
+    for (block, projection), doc in zip(missing.items(), docs):
+        cache.put(block, tuple(to_source(projection, f) for f in analyse(doc)))
+    findings = [shift(f, offset) for offset, block in blocks for f in cache.get(block) or ()]
+    return sorted(findings, key=lambda f: (f.start, f.end, f.rule_id))
+
+
+def to_source(p: Projection, f: Finding) -> Finding:
+    """Move a finding from prose offsets to source offsets, keeping formatting out of its edits."""
+    start, end = p.to_source(f.start, f.end)
+
+    def evidence(e: Evidence) -> Evidence:
+        s, t = p.to_source(e.start, e.end)
+        if e.head_start is None:
+            return replace(e, start=s, end=t)
+        hs, ht = p.to_source(e.head_start, e.head_end)
+        return replace(e, start=s, end=t, head_start=hs, head_end=ht)
+
+    edits = tuple(x for e in f.edits for x in source_edits(p, e))
+    return replace(f, start=start, end=end, evidence=tuple(map(evidence, f.evidence)), edits=edits)
 
 
 def shift(f: Finding, by: int) -> Finding:
     """Move a finding's offsets from its block to the whole text."""
+    if not by:
+        return f
+
     def move(i: int | None) -> int | None:
         return None if i is None else i + by
 

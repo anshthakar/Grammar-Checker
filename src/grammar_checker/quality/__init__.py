@@ -18,9 +18,9 @@ from importlib.resources import files
 
 import spacy
 from spacy.language import Language
-from spacy.tokens import Span
+from spacy.tokens import Doc, Span
 
-from ..engine import DEFAULT_MODEL, shift, split_blocks
+from ..engine import DEFAULT_MODEL, BlockCache, check_blocks, shift
 from ..models import Edit, Evidence, Finding, Severity
 from ..rules import Rule
 from .lm import JOINERS, RAREST_BITS, LanguageModel, Word
@@ -71,16 +71,16 @@ class QualityChecker:
     def __init__(self, spacy_model: str | Language = DEFAULT_MODEL, lm: LanguageModel | None = None):
         self.nlp = spacy.load(spacy_model) if isinstance(spacy_model, str) else spacy_model
         self.lm = lm or LanguageModel(LM_NAME, LM_REVISION)
+        self._cache = BlockCache()
 
     def check(self, text: str) -> list[Finding]:
-        findings: list[Finding] = []
-        blocks = ((block, offset) for offset, block in split_blocks(text))
-        for doc, offset in self.nlp.pipe(blocks, as_tuples=True):
-            previous = ""
-            for sent in doc.sents:
-                findings.extend(shift(f, offset + sent.start_char) for f in self._sentence(sent, previous))
-                previous = sent.text
-        return sorted(findings, key=lambda f: (f.start, f.end, f.rule_id))
+        return check_blocks(text, self.nlp, self._analyse, self._cache)
+
+    def _analyse(self, doc: Doc) -> Iterator[Finding]:
+        previous = ""
+        for sent in doc.sents:
+            yield from (shift(f, sent.start_char) for f in self._sentence(sent, previous))
+            previous = sent.text
 
     def _sentence(self, sent: Span, previous: str) -> Iterator[Finding]:
         """Findings with offsets relative to the sentence."""
